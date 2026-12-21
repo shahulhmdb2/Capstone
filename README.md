@@ -37,6 +37,11 @@ Server: `http://localhost:8081` (8081 avoids a clash with a system Tomcat on
 8080 — override with `--server.port=`). Health: `GET /actuator/health`.
 H2 console: `/h2-console` (jdbc:h2:mem:fraudcase).
 
+A minimal demo UI is served at `http://localhost:8081/` — case intake,
+LLM/rules analysis, evidence/citation/trace inspection, case-scoped chat and
+the human-review disposition. The UI is illustrative; the API below is the
+authoritative contract.
+
 ## Demo walkthrough
 
 ```bash

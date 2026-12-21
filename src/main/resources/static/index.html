@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Fraud Investigation Agent — Capstone Demo</title>
+<style>
+  * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, monospace; }
+  body { margin: 0; background: #0d1117; color: #c9d1d9; }
+  header { background: #161b22; padding: 14px 24px; border-bottom: 1px solid #30363d; }
+  header h1 { margin: 0; font-size: 18px; color: #58a6ff; }
+  header small { color: #8b949e; }
+  main { display: grid; grid-template-columns: 420px 1fr; gap: 16px; padding: 16px 24px; }
+  .card { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+  .card h2 { margin: 0 0 12px; font-size: 13px; text-transform: uppercase; color: #8b949e; letter-spacing: .05em; }
+  label { display: block; font-size: 12px; color: #8b949e; margin: 8px 0 2px; }
+  input, select, textarea { width: 100%; background: #0d1117; border: 1px solid #30363d; border-radius: 6px;
+    color: #c9d1d9; padding: 7px 9px; font-size: 13px; }
+  textarea { resize: vertical; }
+  button { background: #238636; color: #fff; border: 0; border-radius: 6px; padding: 8px 14px;
+    font-size: 13px; cursor: pointer; margin-top: 10px; margin-right: 6px; }
+  button.secondary { background: #30363d; }
+  button.warn { background: #9e6a03; }
+  pre { background: #0d1117; border: 1px solid #30363d; border-radius: 6px; padding: 12px;
+    font-size: 12px; max-height: 420px; overflow: auto; white-space: pre-wrap; word-break: break-word; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; margin-right: 4px; }
+  .b-fraud { background: #f85149; color: #fff; } .b-ok { background: #238636; color: #fff; }
+  .b-warn { background: #9e6a03; color: #fff; } .b-info { background: #1f6feb; color: #fff; }
+  .row { display: flex; gap: 8px; } .row > div { flex: 1; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Intelligent Payment Fraud Investigation &amp; Dispute Resolution Agent</h1>
+  <small>Advisory triage only — every recommendation requires human review · Spring AI baseline</small>
+</header>
+<main>
+  <section>
+    <div class="card">
+      <h2>1 · Case intake</h2>
+      <label>Customer reference (masked)</label>
+      <input id="customerRef" value="CUST-9F2A">
+      <div class="row">
+        <div><label>Channel</label>
+          <select id="channel"><option>CALL_CENTRE</option><option>WEB</option><option>MOBILE</option><option>BRANCH</option><option>EMAIL</option></select></div>
+        <div><label>Account age</label>
+          <select id="age"><option>UNDER_90_DAYS</option><option>DAYS_90_TO_365</option><option>OVER_1_YEAR</option><option selected>OVER_2_YEARS</option></select></div>
+      </div>
+      <label>Customer statement</label>
+      <textarea id="statement" rows="3">I do not recognise two online purchases and I still have my card.</textarea>
+      <div class="row">
+        <div><label>Claimed issue</label>
+          <select id="issue"><option selected>UNAUTHORISED</option><option>NON_DELIVERY</option><option>CANCELLED_RECURRING</option><option>DUPLICATE</option><option>AMOUNT_DISPUTE</option><option>CREDIT_NOT_PROCESSED</option><option>OTHER</option></select></div>
+        <div><label>Recognises merchant?</label>
+          <select id="recognises"><option value="false" selected>false</option><option value="true">true</option></select></div>
+      </div>
+      <label>Transactions (JSON array)</label>
+      <textarea id="txns" rows="6">[
+ {"transactionId":"TXN-801","timestamp":"2026-12-20T14:32:00Z","amount":249.90,"currency":"USD","merchant":"MRC-STREAM-14","channel":"ECOMMERCE","status":"POSTED"},
+ {"transactionId":"TXN-802","timestamp":"2026-12-20T14:34:00Z","amount":89.00,"currency":"USD","merchant":"MRC-STREAM-14","channel":"ECOMMERCE","status":"PENDING"}
+]</textarea>
+      <button onclick="createCase()">Create case</button>
+      <div id="caseResult"></div>
+    </div>
+
+    <div class="card">
+      <h2>3 · Follow-up chat (case-scoped memory)</h2>
+      <input id="chatMsg" placeholder="Ask a follow-up question…">
+      <button class="secondary" onclick="chat()">Ask</button>
+      <pre id="chatOut" style="min-height:60px">—</pre>
+    </div>
+
+    <div class="card">
+      <h2>4 · Human review</h2>
+      <div class="row">
+        <div><label>Disposition</label>
+          <select id="dispo"><option>ACCEPT_ROUTE</option><option>MODIFY_ROUTE</option><option>REQUEST_MORE_INFO</option><option>CLOSE_NO_ACTION</option></select></div>
+        <div><label>Modified route (optional)</label>
+          <select id="modRoute"><option value="">—</option><option>FRAUD_INVESTIGATION</option><option>MERCHANT_DISPUTE</option><option>PAYMENT_OPERATIONS</option><option>SERVICE_RESOLUTION</option><option>MANUAL_REVIEW</option></select></div>
+      </div>
+      <label>Reason</label>
+      <input id="reason" value="evidence and policy agree">
+      <button class="warn" onclick="review()">Record disposition</button>
+      <pre id="reviewOut" style="min-height:40px">—</pre>
+    </div>
+  </section>
+
+  <section>
+    <div class="card">
+      <h2>2 · Analysis</h2>
+      <button onclick="analyze('LLM')">Analyze · LLM mode</button>
+      <button class="secondary" onclick="analyze('RULES')">Analyze · Rules mode</button>
+      <button class="secondary" onclick="loadDetail()">Refresh detail</button>
+      <button class="secondary" onclick="loadAudit()">Audit trail</button>
+      <pre id="recOut">Create a case, then run analysis.</pre>
+    </div>
+    <div class="card">
+      <h2>Evidence · policy citations · traces</h2>
+      <pre id="detailOut">—</pre>
+    </div>
+  </section>
+</main>
+<script>
+let caseId = null;
+const $ = id => document.getElementById(id);
+const j = o => JSON.stringify(o, null, 2);
+
+async function api(path, method, body) {
+  const r = await fetch(path, { method, headers: {'Content-Type':'application/json'}, body: body ? JSON.stringify(body) : undefined });
+  const t = await r.text();
+  let parsed; try { parsed = JSON.parse(t); } catch { parsed = t; }
+  if (!r.ok) throw Object.assign(new Error(r.status), {payload: parsed});
+  return parsed;
+}
+
+async function createCase() {
+  try {
+    const body = {
+      channel: $('channel').value, customerRef: $('customerRef').value,
+      accountAgeBand: $('age').value, statement: $('statement').value,
+      consentToInvestigate: true,
+      transactions: JSON.parse($('txns').value),
+      claim: { recognisesMerchant: $('recognises').value === 'true', cardPossession: true,
+               claimedIssue: $('issue').value, contactOutcome: 'REACHED' }
+    };
+    const res = await api('/api/cases', 'POST', body);
+    caseId = res.caseId;
+    $('caseResult').innerHTML = `<span class="badge b-ok">${res.caseId}</span><span class="badge b-info">${res.state}</span>`;
+  } catch (e) { $('caseResult').innerHTML = `<span class="badge b-fraud">${e.message}: ${j(e.payload)}</span>`; }
+}
+
+async function analyze(mode) {
+  if (!caseId) return alert('Create a case first');
+  $('recOut').textContent = 'running ' + mode + ' analysis…';
+  try {
+    const rec = await api(`/api/cases/${caseId}/analyze`, 'POST', {mode, force: true});
+    $('recOut').textContent = j(rec);
+    loadDetail();
+  } catch (e) { $('recOut').textContent = 'HTTP ' + e.message + '\n' + j(e.payload); }
+}
+
+async function loadDetail() {
+  if (!caseId) return;
+  const d = await api(`/api/cases/${caseId}`, 'GET');
+  $('detailOut').textContent = j({
+    state: d.case.state, evidence: d.evidence,
+    toolTraces: d.toolTraces, policyCitations: d.policyCitations, reviews: d.reviews });
+}
+
+async function loadAudit() {
+  if (!caseId) return;
+  $('detailOut').textContent = j(await api(`/api/cases/${caseId}/audit`, 'GET'));
+}
+
+async function chat() {
+  if (!caseId) return alert('Create a case first');
+  const res = await api(`/api/cases/${caseId}/chat`, 'POST', {message: $('chatMsg').value});
+  $('chatOut').textContent = res.reply + `\n\n[memory messages: ${res.memorySize}]`;
+}
+
+async function review() {
+  if (!caseId) return alert('Create a case first');
+  const body = { disposition: $('dispo').value, reason: $('reason').value, reviewerRef: 'REV-DEMO' };
+  if ($('modRoute').value) body.modifiedRoute = $('modRoute').value;
+  try {
+    const r = await api(`/api/cases/${caseId}/review`, 'POST', body);
+    $('reviewOut').textContent = j(r); loadDetail();
+  } catch (e) { $('reviewOut').textContent = 'HTTP ' + e.message + '\n' + j(e.payload); }
+}
+</script>
+</body>
+</html>
