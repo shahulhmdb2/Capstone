@@ -1,0 +1,27 @@
+Investigation goal: triage this disputed payment case and recommend the next investigation route for a human reviewer.
+
+CASE SUMMARY
+{caseSummary}
+
+RETRIEVED POLICY CONTEXT
+{policyContext}
+
+VERIFIED TOOL EVIDENCE (JSON)
+<fact-json>
+{factJson}
+</fact-json>
+
+Respond with ONE JSON object with exactly these fields:
+{
+  "classification": "<enum>",
+  "riskLevel": "<enum>",
+  "recommendedRoute": "<enum>",
+  "confidence": <0..1>,
+  "humanReviewRequired": true,
+  "evidenceSummary": ["..."],
+  "policyCitations": [{"source":"...","section":"...","chunkId":"...","score":0.0}],
+  "missingInformation": ["..."],
+  "rulesFired": [],
+  "contradictions": ["..."],
+  "rationale": "concise, evidence-linked explanation"
+}

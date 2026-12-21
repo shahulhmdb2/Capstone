@@ -1,0 +1,57 @@
+spring:
+  application:
+    name: fraud-investigation-agent
+  ai:
+    model:
+      # 'none' keeps all model autoconfiguration off; the app supplies local
+      # deterministic ChatModel/EmbeddingModel beans. Activate the 'openai'
+      # profile to use a real model (requires SPRING_AI_OPENAI_API_KEY).
+      chat: none
+      embedding: none
+      image: none
+      moderation: none
+      audio:
+        speech: none
+        transcription: none
+  datasource:
+    url: jdbc:h2:mem:fraudcase;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+server:
+  port: 8081
+
+capstone:
+  processor-mode: llm        # llm | rules
+  human-review-required: true
+  max-model-attempts: 2
+  prompt-version: v1
+  llm:
+    provider: local          # local | openai
+  retrieval:
+    top-k: 4
+    similarity-threshold: 0.25
+    knowledge-location: classpath:knowledge
+  tools:
+    deterministic-seed: training-v118
+    timeout-ms: 2000
+  memory:
+    max-messages: 20
+  safety:
+    allow-financial-actions: false
+    allow-customer-contact: false

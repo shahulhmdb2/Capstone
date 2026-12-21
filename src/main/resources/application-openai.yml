@@ -1,0 +1,20 @@
+# Activate with: --spring.profiles.active=openai
+# Requires SPRING_AI_OPENAI_API_KEY in the environment (never committed).
+spring:
+  ai:
+    model:
+      chat: openai
+      embedding: openai
+    openai:
+      api-key: ${SPRING_AI_OPENAI_API_KEY}
+      chat:
+        options:
+          model: gpt-4o-mini
+          temperature: 0.1
+      embedding:
+        options:
+          model: text-embedding-3-small
+
+capstone:
+  llm:
+    provider: openai
