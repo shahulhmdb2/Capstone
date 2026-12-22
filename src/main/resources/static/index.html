@@ -166,6 +166,30 @@ async function review() {
     $('reviewOut').textContent = j(r); loadDetail();
   } catch (e) { $('reviewOut').textContent = 'HTTP ' + e.message + '\n' + j(e.payload); }
 }
+
+// Deep-link support for demos/screenshots:
+//   ?case=CASE-..    load recommendation + detail
+//   ?autorun=LLM|RULES   create sample case then analyze
+//   ?chat=msg        send a follow-up question
+//   ?audit=1         show audit trail in detail pane
+window.addEventListener('load', async () => {
+  const p = new URLSearchParams(location.search);
+  try {
+    if (p.get('autorun')) {
+      await createCase();
+      if (caseId) await analyze(p.get('autorun'));
+    }
+    if (p.get('case')) {
+      caseId = p.get('case');
+      $('caseResult').innerHTML = `<span class="badge b-info">${caseId}</span>`;
+      const d = await api(`/api/cases/${caseId}`, 'GET');
+      if (d.latestRecommendation) $('recOut').textContent = j(d.latestRecommendation);
+      await loadDetail();
+    }
+    if (p.get('chat')) { $('chatMsg').value = p.get('chat'); await chat(); }
+    if (p.get('audit')) await loadAudit();
+  } catch (e) { /* demo helpers are best-effort */ }
+});
 </script>
 </body>
 </html>
